@@ -1,0 +1,52 @@
+column,unit,description,method / source
+crater,-,Crater name (Cabeus / Faustini / Haworth / Shackleton),-
+row,-,Row index in the 20 m crater grid (<Crater>_stokes_cpr_20m.tif),-
+col,-,Column index in the 20 m crater grid,-
+x_m,m,Polar stereographic X (Moon sphere R=1737400 m),pixel centre
+y_m,m,Polar stereographic Y,pixel centre
+lat_deg,deg,Selenographic latitude,inverse polar stereographic
+lon_deg,deg,Selenographic longitude (east +),atan2(x; y)
+r_norm,-,Distance from crater centre / crater radius (<1 = inside rim),-
+inside_rim,0/1,1 = inside crater rim. Used as the PSR proxy (no DEM / illumination map available),aux band 3
+scene_index,-,DFSAR scene used for this pixel (see dataset/<Crater>_stokes_scenes.csv),aux band 1
+n_scenes,-,Number of scenes covering the pixel,aux band 2
+n_looks,-,Number of SLI pixels averaged into the 20 m cell (higher = less speckle),stokes band 11
+incidence_deg,deg,Radar incidence angle (sigma0_4m band 3 averaged to 20 m),dataset
+S1,linear sigma0,Stokes S1 = <|H|^2>+<|V|^2> (total power),Raney 2007
+S2,linear sigma0,Stokes S2 = <|H|^2>-<|V|^2>,Raney 2007
+S3,linear sigma0,Stokes S3 = 2Re<HV*>,Raney 2007
+S4,linear sigma0,Stokes S4 = -2Im<HV*>,Raney 2007
+sigma0_total_dB,dB,10log10(S1),-
+sigma0_OC_dB,dB,Opposite-sense circular backscatter (S1+S4)/2,-
+sigma0_SC_dB,dB,Same-sense circular backscatter (S1-S4)/2,-
+CPR,-,Circular Polarisation Ratio SC/OC = (S1-S4)/(S1+S4). Ice / volume scatter -> high CPR (>1),repo dfsar_analysis.py
+DOP_m,-,Degree of polarisation m = sqrt(S2^2+S3^2+S4^2)/S1. Low m = depolarised (volume scatter),repo dfsar_analysis.py
+chi_deg,deg,Poincare ellipticity angle 0.5*asin(-S4/(m*S1)); <0 odd bounce; >0 even bounce,Raney m-chi
+delta_deg,deg,Relative phase between H and V atan2(S4; S3),Raney 2007
+P_double,linear sigma0,m-chi even-bounce power m*S1*(1+sin2chi)/2,repo m_chi_decomposition
+P_volume,linear sigma0,m-chi volume (random) power S1*(1-m),repo m_chi_decomposition
+P_single,linear sigma0,m-chi odd-bounce (surface) power m*S1*(1-sin2chi)/2,repo m_chi_decomposition
+f_double,-,P_double / total,-
+f_volume,-,P_volume / total (volume-scatter fraction; primary ice indicator in repo),-
+f_single,-,P_single / total,-
+dominant_scattering,-,Largest of double_bounce / volume / single_bounce,-
+CPR_local_mean_5x5,-,Mean CPR in 5x5 window (100 m),texture feature
+CPR_local_std_5x5,-,Std of CPR in 5x5 window (100 m) - roughness / heterogeneity,texture feature
+CPR_neighbour_frac_3x3,-,Fraction of 3x3 neighbours with CPR > 0.75 (repo spatial-coherence gate),repo detect_ice_pixels
+dielectric_const_eps_r,-,Real dielectric constant of the surface. Fresnel reflectivity from P_single inverted through the Hagfors model (C=1/tan^2(6 deg)) at local incidence. Typical regolith 2-3; values >5 = bright slopes / rocks,this study
+fresnel_reflectivity,-,Normal-incidence Fresnel reflectivity Gamma0 = P_single / Hagfors(theta; C),this study
+bulk_density_gcc,g/cm^3,Bulk density from eps = 1.919^rho,Olhoeft & Strangway 1975
+loss_tangent,-,tan(delta) = 10^(0.038*S + 0.312*rho - 3.26) with S = FeO+TiO2 = 6 wt%,Carrier et al. 1991
+penetration_depth_m,m,L-band (1.25 GHz) 1/e power penetration depth lambda/(2pi*sqrt(eps)*tan_delta),repo ice_volume.py formula
+repo_bayes_prob_ice,0-1,Repo Bayesian posterior P(ice | CPR>0.8; DOP<0.13; PSR) with prior 0.05,repo detect_ice_pixels
+repo_anomaly_score,0-1,Repo anomaly score 0.6*CPR term + 0.4*DOP term (inside rim only),repo anomaly_score
+ice_evidence_score,0-1,0.35*CPR term + 0.25*f_volume + 0.20*low-m term + 0.20*inside_rim; x0.7 if double-bounce dominant,this study
+flag_CPR_gt_1,0/1,CPR > 1 (classic Mini-RF ice criterion; also produced by rough rocky terrain),Spudis et al. 2010/2013
+flag_repo_CPR_DOP,0/1,Repo dual criterion CPR > 0.8 AND m < 0.13 AND inside rim,repo dfsar_analysis.py
+flag_roughness_false_pos,0/1,CPR > 1 but double-bounce dominant or m > 0.25 (likely rocks / rough ejecta),repo false_positive_analysis
+ice_candidate,0/1,FINAL FLAG: CPR>1 AND inside rim AND volume-scatter dominant AND >=3/9 coherent neighbours AND cluster >=5 px,this study (repo rules)
+cluster_id,-,Connected-component id of the candidate cluster (0 = not candidate),scipy label
+cluster_size_px,px,Size of the candidate cluster (1 px = 400 m^2),-
+f_ice_vol_frac,-,Ice volume fraction from repo CPR->f_ice LUT (Polder-van Santen). UPPER BOUND - repo calibration gives ~0.4-0.6 for CPR>1,repo ice_volume.py
+eps_eff_ice_mixture,-,Effective dielectric constant of the ice-regolith mixture for candidates (Polder-van Santen),repo ice_volume.py
+ice_volume_m3,m^3,f_ice * 400 m^2 * min(penetration depth; 5 m) for candidates (UPPER BOUND),repo estimate_ice_volume

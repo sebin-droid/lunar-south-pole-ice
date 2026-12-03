@@ -1,0 +1,10 @@
+.venv*/
+__pycache__/
+dataset/
+ice_results/
+Cabeus/
+Faustini/
+Haworth/
+Shackleton/
+*.tif
+*.log
